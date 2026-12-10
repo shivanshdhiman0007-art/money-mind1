@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoneyMind</title>
+<meta name="claude:search" content="MoneyMind is a student money manager and expense tracker. Type expenses in plain words to have them categorised, see a month-end budget forecast, get saving and investing tips from a chatbot, ask about finance terms and take a quiz. Passbook-style design in indigo and marigold.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5f1;--card:#fff;--ink:#1d2358;--mute:#59608a;--line:#c9d9d1;--gold:#f4a912;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121634;--card:#1c2148;--ink:#eef0ff;--mute:#aab0d8;--line:#353b6b;--bad:#ff8f85;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121634;--card:#1c2148;--ink:#eef0ff;--mute:#aab0d8;--line:#353b6b;--bad:#ff8f85;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px 48px}
+h1{font-size:2.4rem;font-weight:800;margin:0;line-height:1.1}h2{font-size:1.2rem;margin:0 0 10px}
+p{margin:6px 0}.m{color:var(--mute);font-size:.9rem}
+nav{display:flex;gap:6px;margin:18px 0;border-bottom:3px solid var(--ink)}
+button,input,select{font:inherit;color:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;min-width:0}
+button{cursor:pointer;font-weight:600}
+.go{background:var(--gold);border-color:var(--gold);color:#1d2358}
+nav button{border:0;border-radius:10px 10px 0 0;background:none}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input[type=text]{flex:1 1 200px}
+.item{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.item select{padding:4px;font-size:.85rem}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:3px 0 12px}.bar i{display:block;height:100%;background:var(--gold)}
+.big{font-size:2.6rem;font-weight:800;line-height:1.1}
+svg{width:100%;height:auto}
+#chat{max-height:300px;overflow:auto;margin-bottom:10px}
+#chat p{background:var(--bg);padding:8px 12px;border-radius:10px;width:fit-content;max-width:90%}
+#chat p.me{margin-left:auto;background:var(--ink);color:var(--bg)}
+#opts button{display:block;width:100%;text-align:left;margin:6px 0}
+[hidden]{display:none!important}
+button:active{transform:scale(.94)}
+#hero{display:flex;gap:16px;align-items:center}
+#jar{width:96px;height:120px;flex:none;border:4px solid var(--ink);border-radius:16px 16px 34px 34px;position:relative;overflow:hidden;cursor:pointer;padding:0;background:var(--card)}
+#fill{position:absolute;left:0;right:0;bottom:0;background:var(--gold);transition:height .8s}
+#face{position:relative;font-size:2.4rem}
+#wheel{width:150px;height:150px;border-radius:50%;flex:none;transition:transform .8s;cursor:pointer;-webkit-mask:radial-gradient(transparent 38%,#000 39%);mask:radial-gradient(transparent 38%,#000 39%)}
+.badge{padding:6px 10px;border-radius:20px;border:2px solid var(--gold)}.badge.off{opacity:.4;border-style:dashed}
+@media(max-width:480px){.item{grid-template-columns:1fr auto auto}.item span:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>MoneyMind</h1>
+<p class="m">Know where your pocket money goes, and where it’s heading.</p>
+<section id="hero" style="margin-top:14px"><button id="jar" aria-label="Shake the money jar"><span id="fill"></span><span id="face"></span></button><div><div class="big" id="left"></div><p id="mood"></p></div></section>
+<nav role="tablist"><button data-t="spend">Spending</button><button data-t="budget">Forecast</button><button data-t="learn">Learn</button><button data-t="bot">Smartbot</button></nav>
+
+<div id="spend">
+<section><h2>Quick add</h2><div class="row" id="quick"><button data-q="chai 20">☕ Chai ₹20</button><button data-q="lunch 90">🍛 Lunch ₹90</button><button data-q="bus 30">🚌 Bus ₹30</button><button data-q="movie 250">🎬 Movie ₹250</button><button data-q="notebook 60">📓 Notebook ₹60</button></div></section>
+<section><h2>Money wheel</h2><div class="row" style="gap:20px"><div id="wheel" title="Tap to spin"></div><div id="legend"></div></div></section>
+<section><h2>Badges</h2><div class="row" id="badges"></div></section>
+<section><h2>What did you spend on?</h2>
+<form id="add" class="row"><input type="text" id="txt" placeholder="e.g. paid 60 for auto to college" aria-label="Expense"><button class="go">Add expense</button></form>
+<p class="m" id="msg" aria-live="polite">Write it like a message and include the amount. If the category is wrong, change it and MoneyMind learns.</p></section>
+<section><h2>Your habits this month</h2><div id="habits"></div></section>
+<section><h2>Passbook</h2><div id="list"></div><p class="row"><button id="clear">Clear all entries</button><button id="demo">Load sample entries</button></p></section>
+</div>
+
+<div id="budget" hidden>
+<section><label>Monthly allowance (₹) <input type="number" id="allow" min="0" step="500"></label></section>
+<section><h2>Month-end forecast</h2><div class="big" id="proj"></div><p id="verdict"></p><div id="chart"></div>
+<p class="m">Solid line: spent so far. Dashed: predicted. Grey: your allowance. Bills count once; other spending follows a fitted trend line.</p></section>
+<section><h2>Try a what-if</h2><label>Cut food and fun by <output id="cutv">0</output>%<br><input type="range" id="cut" min="0" max="60" step="5" value="0"></label><p id="what"></p></section>
+<section><h2>50/30/20 check</h2><div id="rule"></div></section>
+</div>
+
+<div id="learn" hidden>
+<section><h2>Ask about money</h2><div id="chat" aria-live="polite"></div>
+<form id="ask" class="row"><input type="text" id="q" placeholder="What is compound interest?" aria-label="Question"><button class="go">Ask</button></form></section>
+<section><h2>Quick quiz</h2><p id="qq"></p><div id="opts"></div><p id="fb" aria-live="polite"></p></section>
+</div>
+<div id="bot" hidden>
+<section><h2>Saving and investing helper</h2><div id="log" aria-live="polite" style="max-height:340px;overflow:auto"></div>
+<p class="row" id="chips"><button>My saving plan</button><button>Where to save?</button><button>How to start investing?</button><button>Safety tips</button></p>
+<form id="botf" class="row"><input type="text" id="botq" placeholder="e.g. save 6000 in 4 months" aria-label="Ask the Smartbot"><button class="go">Send</button></form>
+<p class="m">General education for students in India, not personal financial advice. Check current rates and rules with your bank or India Post.</p></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), R=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=new Date(), today=now.getDate(), days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), month=now.getFullYear()+'-'+now.getMonth();
+const CATS=['Food','Travel','Study','Fun','Shopping','Bills'];
+const TRAIN={Food:'food lunch dinner breakfast chai tea coffee samosa maggi pizza burger canteen mess snacks swiggy zomato juice momos',
+Travel:'auto bus train metro cab uber ola rickshaw petrol fuel ticket ride fare travel',
+Study:'book books notebook pen photocopy xerox print course exam fee tuition stationery library',
+Fun:'movie game games netflix spotify party concert outing cricket subscription',
+Shopping:'shirt shoes jeans clothes amazon flipkart myntra bag headphones gift cosmetics',
+Bills:'rent recharge mobile phone data wifi internet electricity hostel bill'};
+// Naive Bayes text classifier
+let learned=[], items=[], allow=8000;
+function classify(text){
+  const model={};CATS.forEach(c=>model[c]=TRAIN[c].split(' '));
+  learned.forEach(([w,c])=>model[c].push(w,w,w));
+  const vocab=new Set(Object.values(model).flat()), words=tok(text).filter(w=>vocab.has(w));
+  if(!words.length)return null;
+  let best,top=-1e9;
+  CATS.forEach(c=>{const s=words.reduce((a,w)=>a+Math.log((model[c].filter(x=>x===w).length+.1)/(model[c].length+.1*vocab.size)),0);if(s>top){top=s;best=c}});
+  return best;
+}
+function tok(t){return (t.toLowerCase().match(/[a-z]+/g)||[]).filter(w=>!['paid','for','the','to','on','a','spent','rs','of','and','my','yesterday','bought','college'].includes(w))}
+function sample(){return [['Hostel mess fee',1800,1],['Mobile recharge',299,2],['Auto to college',60,2],['Chai and samosa',45,3],['Notebook and pens',180,4],['Movie with friends',350,5],['Pizza dinner',420,6],['Metro ticket',50,7],['New shirt',699,8],['Canteen lunch',90,9]].map(([t,a,d])=>({t,a,d:Math.min(d,today),c:classify(t)||'Food'}))}
+function save(){try{localStorage.setItem('mm',JSON.stringify({items,learned,allow,month}))}catch(e){}}
+let stored;try{stored=JSON.parse(localStorage.getItem('mm'))}catch(e){}
+if(stored){learned=stored.learned;allow=stored.allow;items=stored.month===month?stored.items:[]}else items=sample();
+
+const sum=a=>a.reduce((s,x)=>s+x.a,0), by=c=>sum(items.filter(x=>x.c===c));
+function bar(label,val,max,note){return `<div class="row" style="justify-content:space-between"><span>${label}</span><span class="m">${note}</span></div><div class="bar"><i style="width:${Math.min(100,max?val/max*100:0)}%"></i></div>`}
+// Predictive model: least-squares slope of cumulative non-bill spending
+function forecast(){
+  let c=0,xy=0,xx=0;
+  for(let d=1;d<=today;d++){c+=sum(items.filter(x=>x.d===d&&x.c!=='Bills'));xy+=d*c;xx+=d*d}
+  const rate=xy/xx, spent=sum(items);
+  return {rate,spent,end:spent+rate*(days-today)};
+}
+function render(){
+  const total=sum(items), top=CATS.map(c=>[c,by(c)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const small=items.filter(x=>x.a<=100);
+  $('habits').innerHTML=total?top.map(([c,v])=>bar(c,v,total,R(v)+', '+Math.round(v/total*100)+'%')).join('')+`<p>${top[0][0]} is your biggest category. Purchases of ₹100 or less: ${small.length}, adding up to ${R(sum(small))}.</p>`:'<p>Add an expense to see your habits.</p>';
+  $('list').innerHTML=items.map((x,i)=>`<div class="item"><span>${esc(x.t)} <span class="m">day ${x.d}</span></span><select data-i="${i}" aria-label="Category">${CATS.map(c=>`<option${c===x.c?' selected':''}>${c}</option>`).join('')}</select><b>${R(x.a)}</b><button data-del="${i}" aria-label="Delete">✕</button></div>`).reverse().join('')||'<p>No entries yet.</p>';
+  const f=forecast(), gap=allow-f.end;
+  $('proj').textContent=R(f.end);
+  $('verdict').innerHTML=gap>=0?`You’re on track to save about <b>${R(gap)}</b>.`:`<b style="color:var(--bad)">You may overshoot by ${R(-gap)}.</b> ${allow>f.spent?'Keep daily spending under '+R((allow-f.spent)/Math.max(1,days-today))+'.':'Your allowance is already used up.'}`;
+  const max=Math.max(allow,f.end,1)*1.1, X=d=>d/days*600, Y=v=>190-v/max*180;
+  let c=0,p='0,190';for(let d=1;d<=today;d++){c+=sum(items.filter(x=>x.d===d));p+=` ${X(d)},${Y(c)}`}
+  $('chart').innerHTML=`<svg viewBox="0 0 600 195" role="img" aria-label="Spending forecast chart"><line x1="0" x2="600" y1="${Y(allow)}" y2="${Y(allow)}" stroke="var(--mute)" stroke-width="2"/><polyline points="${p}" fill="none" stroke="var(--ink)" stroke-width="4"/><line x1="${X(today)}" y1="${Y(c)}" x2="600" y2="${Y(f.end)}" stroke="var(--gold)" stroke-width="4" stroke-dasharray="9 7"/></svg>`;
+  const cut=+$('cut').value, save_=(by('Food')+by('Fun'))/today*(days-today)*cut/100;
+  $('cutv').textContent=cut;$('what').textContent=`You’d keep about ${R(save_)} more by month end.`;
+  const needs=by('Food')+by('Travel')+by('Study')+by('Bills'), wants=by('Fun')+by('Shopping');
+  $('rule').innerHTML=bar('Needs (aim: up to 50%)',needs,allow*.5,R(needs)+' of '+R(allow*.5))+bar('Wants (aim: up to 30%)',wants,allow*.3,R(wants)+' of '+R(allow*.3))+`<p>Savings target (20%): <b>${R(allow*.2)}</b>. Set it aside first.</p>`;
+}
+const change=()=>{save();render()};
+$('add').onsubmit=e=>{e.preventDefault();
+  const t=$('txt').value.trim(), m=t.replace(/,/g,'').match(/\d+(\.\d+)?/);
+  if(!m||+m[0]<=0){$('msg').textContent='Include an amount, like “chai 20”.';return}
+  const g=classify(t), d=/yesterday/i.test(t)?Math.max(1,today-1):today;
+  items.push({t,a:+m[0],d,c:g||'Shopping'});$('txt').value='';
+  $('msg').textContent=g?`Added ${R(+m[0])} under ${g}.`:'I don’t know this one yet. I put it in Shopping; change it below to teach me.';change()};
+$('list').onchange=e=>{const x=items[e.target.dataset.i];x.c=e.target.value;tok(x.t).forEach(w=>{learned=learned.filter(l=>l[0]!==w);learned.push([w,x.c])});$('msg').textContent=`Learned: similar entries are ${x.c}.`;change()};
+$('list').onclick=e=>{const i=e.target.dataset.del;if(i!==undefined){items.splice(i,1);change()}};
+let armed=false;
+$('clear').onclick=e=>{if(!armed){armed=true;e.target.textContent='Tap again to clear';return}armed=false;e.target.textContent='Clear all entries';items=[];change()};
+$('demo').onclick=()=>{items=items.concat(sample());change()};
+$('allow').value=allow;$('allow').oninput=e=>{allow=Math.max(0,+e.target.value);change()};
+$('cut').oninput=render;
+
+const KB=[['budget budgeting plan','A budget is a plan for your money before you spend it. The 50/30/20 rule gives 50% to needs, 30% to wants and 20% to savings.'],
+['saving save savings piggy','Saving means keeping part of your money for later. Move it aside as soon as you receive your allowance.'],
+['compound compounding','Compound interest is interest on your money and on earlier interest. ₹1,000 at 10% a year becomes ₹1,100, then ₹1,210.'],
+['simple interest','Simple interest is earned only on the original amount: principal × rate × years.'],
+['emergency fund','An emergency fund is money for surprises such as a broken phone. A common goal is 3 to 6 months of expenses; start with one.'],
+['inflation prices','Inflation is the general rise in prices, so the same ₹100 buys less over time.'],
+['invest investing sip mutual fund stock share','Investing puts money into assets that can grow but can also lose value. A SIP invests a fixed amount in a mutual fund regularly.'],
+['loan emi debt borrow credit card','A loan or credit card is borrowed money you repay, often with interest. An EMI is the fixed monthly repayment.'],
+['upi scam fraud otp pin','Never share your OTP or UPI PIN. You don’t need a PIN to receive money.'],
+['needs wants','Needs are things you can’t do without, like food and fees. Wants are nice to have, like movies.']];
+function say(t,me){const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('chat').append(p);$('chat').scrollTop=1e6}
+$('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;say(q,1);$('q').value='';
+  const w=tok(q).map(x=>x.replace(/s$/,''));
+  const best=KB.map(([k,a])=>[k.split(' ').filter(x=>w.includes(x.replace(/s$/,''))).length,a]).sort((a,b)=>b[0]-a[0])[0];
+  say(best[0]?best[1]:'I can explain budgets, saving, interest, emergency funds, inflation, investing, loans, UPI safety, and needs vs wants.')};
+say('Hi! Ask me about any money basic.');
+
+const QUIZ=[['In 50/30/20, what is the 20% for?',['Savings','Movies','Rent'],0],['To receive money by UPI, you need to enter your PIN.',['True','False'],1],['If prices rise and your money stays the same, you can buy…',['More','Less','The same'],1],['₹1,000 at 10% compound interest for 2 years becomes…',['₹1,200','₹1,210','₹1,100'],1]];
+let n=0,score=0;
+function quiz(){const q=QUIZ[n];$('opts').innerHTML='';
+  if(!q){$('qq').textContent=`You scored ${score} of ${QUIZ.length}.`;const b=document.createElement('button');b.textContent='Play again';b.onclick=()=>{n=score=0;$('fb').textContent='';quiz()};$('opts').append(b);return}
+  $('qq').textContent=q[0];q[1].forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{const ok=i===q[2];score+=ok;$('fb').textContent=ok?'Correct!':'Not quite. The answer is '+q[1][q[2]]+'.';n++;quiz()};$('opts').append(b)})}
+function show(){const t=['budget','learn','bot'].includes(location.hash.slice(1))?location.hash.slice(1):'spend';
+  document.querySelectorAll('nav button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t===t);$(b.dataset.t).hidden=b.dataset.t!==t})}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;show()});
+function reply(q){
+  const s=q.toLowerCase().replace(/,/g,''), g=s.match(/(\d+)\D+?(\d+)\s*month/);
+  if(g&&+g[2]>0)return `To save ${R(+g[1])} in ${g[2]} months, set aside ${R(Math.ceil(g[1]/g[2]))} a month. A recurring deposit (RD) can automate this; check that its term matches your goal.`;
+  if(/plan|how much|my /.test(s)){const left=allow-forecast().end;return left>0?`You may have about ${R(left)} left this month. One simple split: ${R(left*.6)} to an emergency fund and ${R(left*.4)} towards a goal. Invest only after you have an emergency cushion.`:'Your forecast shows nothing left over this month. Start by trimming one want, using the what-if slider in Forecast.'}
+  if(/safe|scam|risk|crypto|trading|tip/.test(s))return 'Avoid promises of guaranteed high returns, paid tip groups and borrowed money for investing. Never share an OTP or UPI PIN. Crypto and intraday trading can lose money quickly.';
+  if(/ppf/.test(s))return 'PPF is a government-backed scheme with a 15-year term. It suits long-term money you won’t need soon.';
+  if(/sip|invest|mutual|stock|share/.test(s))return '1. Build an emergency fund. 2. Decide your goal and when you need the money. 3. For goals over 5 years, learn about index mutual funds and small monthly SIPs. Values can fall. If you’re under 18, a parent or guardian must operate the account.';
+  if(/where|save|saving|bank|\brd\b|\bfd\b|deposit/.test(s))return 'Money needed anytime: a savings account. Monthly saving habit: a bank or post office RD. A lump sum for a fixed time: a fixed deposit (FD). Bank deposits are insured up to ₹5 lakh per depositor per bank.';
+  return 'Ask me where to save, how to start investing, about PPF or safety, or type a goal like “save 6000 in 4 months”.';
+}
+function chat(q){[[q,'me'],[reply(q),'']].forEach(([t,c])=>{const p=document.createElement('p');p.textContent=t;p.style.cssText='padding:8px 12px;border-radius:10px;background:var(--bg)'+(c?';border-left:4px solid var(--gold);font-weight:600':'');$('log').append(p)});$('log').scrollTop=1e6}
+$('chips').onclick=e=>{if(e.target.tagName==='BUTTON')chat(e.target.textContent)};
+$('botf').onsubmit=e=>{e.preventDefault();const q=$('botq').value.trim();if(q)chat(q);$('botq').value=''};
+function party(icon){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  for(let i=0;i<18;i++){const s=document.createElement('span');s.textContent=icon;s.style.cssText='position:fixed;left:50%;top:45%;font-size:24px;pointer-events:none;z-index:20';document.body.append(s);
+  s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.random()*360-180}px,${Math.random()*360-180}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>s.remove()}}
+const base=render;
+render=function(){base();
+  const left=allow-sum(items), pct=allow?Math.max(0,Math.min(100,left/allow*100)):0;
+  $('fill').style.height=pct+'%';$('face').textContent=pct>50?'😎':pct>20?'🙂':'😬';
+  $('left').textContent=R(left);$('mood').textContent=left<0?'over your allowance. Time to pause the extras.':'left in your jar this month';
+  const col=['#f4a912','#2a9d8f','#5b6ee1','#e76f9a','#8ac926','#9b5de5'], total=sum(items);let at=0;
+  const parts=CATS.map((c,i)=>{const from=at;at+=total?by(c)/total*100:0;return `${col[i]} ${from}% ${at}%`});
+  $('wheel').style.background=total?`conic-gradient(${parts})`:'var(--line)';
+  $('legend').innerHTML=CATS.map((c,i)=>`<div><span style="color:${col[i]}">●</span> ${c} ${R(by(c))}</div>`).join('');
+  $('badges').innerHTML=[['📝 First entry',items.length>0],['🔥 10 entries',items.length>=10],['🛡️ On track',total>0&&forecast().end<=allow],['🧠 Taught the AI',learned.length>0]].map(([n,on])=>`<span class="badge${on?'':' off'}">${n}${on?'':' 🔒'}</span>`).join('');
+};
+$('quick').onclick=e=>{const q=e.target.dataset.q;if(q){$('txt').value=q;$('add').requestSubmit();party('🪙')}};
+let turn=0;$('wheel').onclick=()=>$('wheel').style.transform=`rotate(${turn+=360}deg)`;
+$('jar').onclick=()=>party('🪙');
+$('opts').addEventListener('click',()=>{if($('fb').textContent==='Correct!')party('🎉')});
+onhashchange=show;show();quiz();render();
+</script>
+</body>
+</html>
